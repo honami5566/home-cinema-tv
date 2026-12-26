@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <path
+        android:fillColor="#0E1420"
+        android:pathData="M0,0h320v180h-320z" />
+    <path
+        android:fillColor="#162236"
+        android:pathData="M0,120 Q160,60 320,130 L320,180 L0,180 Z" />
+    <!-- Minimalist cinema play emblem -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M90,50 L90,130 L158,90 Z" />
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M180,68 L194,68 L194,112 L180,112 Z" />
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M214,68 L228,68 L228,112 L214,112 Z" />
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M194,84 L214,84 L214,96 L194,96 Z" />
+</vector>

@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>家庭影院 · 手机遥控助手</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #151c2c;
+      --card2: #1c2538;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --ok: #22c55e;
+      --err: #ef4444;
+      --border: #263248;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 40px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(11, 15, 23, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header h1 { margin: 0; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+    .badge {
+      font-size: 12px;
+      background: rgba(34, 197, 94, 0.16);
+      color: var(--ok);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding: 12px 16px 4px;
+    }
+    .tab {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 6px;
+      font-size: 14px;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+    .panel { display: none; padding: 14px 16px; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .card h2 { margin: 0 0 10px; font-size: 15px; color: #e2e8f0; }
+    .hint { font-size: 12px; color: var(--muted); line-height: 1.5; margin: 0 0 10px; }
+    input, select, textarea {
+      width: 100%;
+      background: var(--card2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 14px;
+      margin-bottom: 10px;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    .row { display: flex; gap: 8px; }
+    .btn {
+      flex: 1;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #06121f;
+      background: var(--accent);
+    }
+    .btn:active { opacity: 0.85; }
+    .btn-sec {
+      background: var(--card2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+    .btn-sm { flex: 0 0 auto; padding: 7px 12px; font-size: 12px; border-radius: 8px; }
+    .list-item {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      padding: 11px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .list-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .poster {
+      width: 52px;
+      height: 72px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: var(--card2);
+      flex-shrink: 0;
+    }
+    .meta { flex: 1; min-width: 0; }
+    .title {
+      font-size: 15px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid var(--accent);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+      display: none;
+      z-index: 99;
+      max-width: 90%;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🎬 家庭影院 · 手机助手</h1>
+    <span class="badge" id="statusBadge">已连接电视</span>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('search', this)">搜片推电视</div>
+    <div class="tab" onclick="switchTab('sources', this)">数据源管理</div>
+    <div class="tab" onclick="switchTab('backup', this)">备份与还原</div>
+  </div>
+
+  <!-- 搜片推电视 -->
+  <section id="panel-search" class="panel active">
+    <div class="card">
+      <h2>用手机打字搜片，一键推到电视播</h2>
+      <p class="hint">输入电视剧、电影或综艺名称，可以直接在手机选好后推送到电视，也可以直接把搜索词推给电视。</p>
+      <input id="searchInput" type="search" placeholder="例如：庆余年、奔跑吧、流浪地球..." onkeydown="if(event.key==='Enter') doSearch()" />
+      <div class="row">
+        <button class="btn" onclick="doSearch()">手机直接搜片</button>
+        <button class="btn btn-sec" onclick="pushKeyword()">把关键词推给电视</button>
+      </div>
+    </div>
+    <div class="card" id="searchResultCard" style="display:none;">
+      <h2 id="searchResultTitle">搜索结果</h2>
+      <div id="searchResults"></div>
+    </div>
+  </section>
+
+  <!-- 数据源管理 -->
+  <section id="panel-sources" class="panel">
+    <div class="card">
+      <h2>添加外部数据源</h2>
+      <p class="hint">支持标准 VOD JSON 接口或 M3U/M3U8 列表地址。添加后电视端 1 秒自动刷新生效。</p>
+      <input id="srcName" placeholder="数据源名称（如：高清影视源1）" />
+      <select id="srcType">
+        <option value="vod_json">标准 VOD JSON 接口</option>
+        <option value="m3u">M3U / M3U8 列表地址</option>
+      </select>
+      <input id="srcUrl" placeholder="输入 https:// 或 http:// 开头的接口地址" />
+      <div class="row">
+        <button class="btn btn-sec" onclick="testSource()">测试连通性</button>
+        <button class="btn" onclick="addSource()">保存到电视</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>已配置的数据源</h2>
+      <div id="sourceList"><p class="hint">加载中...</p></div>
+    </div>
+
+    <div class="card">
+      <h2>批量导入（JSON 数组）</h2>
+      <p class="hint">格式示例：<code>[{"name":"源1","url":"https://...","type":"vod_json"}]</code></p>
+      <textarea id="batchJson" rows="4" placeholder='[{"name":"我的源","url":"https://example.com/api.php/provide/vod/","type":"vod_json"}]'></textarea>
+      <button class="btn btn-sec" onclick="batchImport()">一键批量导入</button>
+    </div>
+  </section>
+
+  <!-- 备份与还原 -->
+  <section id="panel-backup" class="panel">
+    <div class="card">
+      <h2>导出配置与追更记录</h2>
+      <p class="hint">将当前电视里的数据源、追更列表和观看进度打包保存为 JSON 文件，换电视也不丢记录。</p>
+      <button class="btn" onclick="downloadBackup()">下载备份文件 (.json)</button>
+    </div>
+    <div class="card">
+      <h2>恢复备份到电视</h2>
+      <p class="hint">粘贴之前导出的 JSON 备份内容，一键恢复到电视。</p>
+      <textarea id="restoreJson" rows="5" placeholder="粘贴备份 JSON 内容..."></textarea>
+      <button class="btn btn-sec" onclick="restoreBackup()">恢复到电视</button>
+    </div>
+  </section>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2800);
+    }
+
+    function switchTab(id, tabEl) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      tabEl.classList.add('active');
+      document.getElementById('panel-' + id).classList.add('active');
+      if (id === 'sources') loadSources();
+    }
+
+    async function loadStatus() {
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+        document.getElementById('statusBadge').textContent = `已连接 · ${data.enabledSources}个启用源`;
+      } catch (e) {
+        document.getElementById('statusBadge').textContent = '连接断开';
+      }
+    }
+
+    async function loadSources() {
+      const box = document.getElementById('sourceList');
+      try {
+        const res = await fetch('/api/sources');
+        const list = await res.json();
+        if (!list.length) {
+          box.innerHTML = '<p class="hint">还没有添加外部数据源，请在上方添加。</p>';
+          return;
+        }
+        box.innerHTML = list.map(s => `
+          <div class="list-item">
+            <div class="meta">
+              <div class="title">${escapeHtml(s.name)} ${s.enabled ? '' : '<span style="color:#94a3b8;font-size:12px;">(已停用)</span>'}</div>
+              <div class="sub">${escapeHtml(s.type)} · ${escapeHtml(s.url)}</div>
+            </div>
+            <button class="btn btn-sec btn-sm" onclick="toggleSource('${s.id}', ${!s.enabled})">${s.enabled ? '停用' : '启用'}</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteSource('${s.id}')">删除</button>
+          </div>
+        `).join('');
+      } catch (e) {
+        box.innerHTML = '<p class="hint">读取失败，请确认手机与电视在同一 Wi-Fi。</p>';
+      }
+    }
+
+    async function testSource() {
+      const url = document.getElementById('srcUrl').value.trim();
+      const type = document.getElementById('srcType').value;
+      if (!url) return showToast('请先输入接口地址');
+      showToast('正在测试连接...');
+      const res = await fetch('/api/sources/test', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ url, type })
+      });
+      const data = await res.json();
+      showToast(data.message || (data.ok ? '测试通过' : '测试失败'));
+    }
+
+    async function addSource() {
+      const name = document.getElementById('srcName').value.trim();
+      const url = document.getElementById('srcUrl').value.trim();
+      const type = document.getElementById('srcType').value;
+      if (!url) return showToast('请填写数据源地址');
+      const res = await fetch('/api/sources', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ name, url, type })
+      });
+      const data = await res.json();
+      showToast(data.message || '操作完成');
+      if (data.ok) {
+        document.getElementById('srcName').value = '';
+        document.getElementById('srcUrl').value = '';
+        loadSources();
+        loadStatus();
+      }
+    }
+
+    async function batchImport() {
+      const raw = document.getElementById('batchJson').value.trim();
+      if (!raw) return showToast('请先粘贴 JSON 内容');
+      const res = await fetch('/api/sources/batch', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: raw
+      });
+      const data = await res.json();
+      showToast(data.message || '导入完成');
+      if (data.ok) {
+        document.getElementById('batchJson').value = '';
+        loadSources();
+        loadStatus();
+      }
+    }
+
+    async function toggleSource(id, enabled) {
+      await fetch('/api/sources/toggle', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ id, enabled })
+      });
+      loadSources();
+      loadStatus();
+      showToast(enabled ? '已启用' : '已停用');
+    }
+
+    async function deleteSource(id) {
+      if (!confirm('确认删除这个数据源吗？')) return;
+      await fetch('/api/sources/delete', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ id })
+      });
+      loadSources();
+      loadStatus();
+      showToast('已删除');
+    }
+
+    window.__lastSearchItems = [];
+
+    async function doSearch() {
+      const q = document.getElementById('searchInput').value.trim();
+      if (!q) return showToast('请输入片名');
+      const card = document.getElementById('searchResultCard');
+      const listEl = document.getElementById('searchResults');
+      card.style.display = 'block';
+      listEl.innerHTML = '<p class="hint">正在跨源搜索，请稍候...</p>';
+
+      try {
+        const res = await fetch('/api/search?q=' + encodeURIComponent(q));
+        const items = await res.json();
+        window.__lastSearchItems = items;
+        document.getElementById('searchResultTitle').textContent = `搜索结果（${items.length} 条）`;
+        if (!items.length) {
+          listEl.innerHTML = '<p class="hint">未搜到匹配影片，请先到「数据源管理」确认已添加并启用外部源。</p>';
+          return;
+        }
+        listEl.innerHTML = items.map((item, idx) => `
+          <div class="list-item">
+            <img class="poster" src="${escapeHtml(item.posterUrl || '')}" onerror="this.style.visibility='hidden'" />
+            <div class="meta">
+              <div class="title">${escapeHtml(item.title)}</div>
+              <div class="sub">${escapeHtml(item.remarks || item.typeName || '')} · ${escapeHtml(item.sourceName)}</div>
+            </div>
+            <button class="btn btn-sm" onclick="pushItem(${idx})">推给电视</button>
+          </div>
+        `).join('');
+      } catch (e) {
+        listEl.innerHTML = '<p class="hint">搜索失败，请检查电视连接。</p>';
+      }
+    }
+
+    async function pushItem(idx) {
+      const item = window.__lastSearchItems[idx];
+      if (!item) return;
+      const res = await fetch('/api/push', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ item })
+      });
+      const data = await res.json();
+      showToast(data.message || '已推送到电视');
+    }
+
+    async function pushKeyword() {
+      const keyword = document.getElementById('searchInput').value.trim();
+      if (!keyword) return showToast('请先输入搜索词');
+      const res = await fetch('/api/push', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ keyword })
+      });
+      const data = await res.json();
+      showToast(data.message || '已推送搜索词到电视');
+    }
+
+    function downloadBackup() {
+      window.location.href = '/api/backup';
+      showToast('正在下载备份文件...');
+    }
+
+    async function restoreBackup() {
+      const raw = document.getElementById('restoreJson').value.trim();
+      if (!raw) return showToast('请先粘贴备份 JSON');
+      const res = await fetch('/api/restore', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: raw
+      });
+      const data = await res.json();
+      showToast(data.message || '恢复完成');
+      if (data.ok) loadStatus();
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    loadStatus();
+  </script>
+</body>
+</html>
