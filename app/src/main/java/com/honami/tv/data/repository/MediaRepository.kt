@@ -21,9 +21,11 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicInteger
 
 class MediaRepository(
     private val dao: HonamiDao,
@@ -249,7 +251,7 @@ class MediaRepository(
         val subs = dao.getAllSubscriptions()
         if (subs.isEmpty()) return@withContext 0
         val sourceMap = dao.getEnabledSources().associateBy { it.id }
-        var updatedCount = 0
+        val updatedCount = AtomicInteger(0)
 
         coroutineScope {
             subs.take(15).map { sub ->
@@ -263,7 +265,7 @@ class MediaRepository(
                         (newestRemarks.isNotBlank() && sub.latestRemarks.isNotBlank() && newestRemarks != sub.latestRemarks)
 
                     if (hasNew) {
-                        updatedCount++
+                        updatedCount.incrementAndGet()
                         dao.upsertSubscription(
                             sub.copy(
                                 latestEpisodeCount = maxOf(newestCount, sub.latestEpisodeCount),
@@ -276,7 +278,7 @@ class MediaRepository(
                 }
             }.awaitAll()
         }
-        updatedCount
+        updatedCount.get()
     }
 
     suspend fun toggleSubscription(detail: MediaDetail): Boolean {
