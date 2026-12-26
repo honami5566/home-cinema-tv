@@ -13,13 +13,13 @@ class ParserTests {
 
     @Test
     fun `variety parser separates extras and sorts main episodes newest first`() {
-        val playFrom = "线路A$$$线路M3U8"
+        val playFrom = "线路A\$\$\$线路M3U8"
         val playUrl = "2026-12-12 第1期\$https://a.example.com/1.mp4#" +
             "2026-12-26 第3期\$https://a.example.com/3.mp4#" +
             "2026-12-19 第2期\$https://a.example.com/2.mp4#" +
             "第3期加更版\$https://a.example.com/3_extra.mp4#" +
             "幕后花絮彩蛋\$https://a.example.com/clip.mp4" +
-            "$$$" +
+            "\$\$\$" +
             "2026-12-12 第1期\$https://b.example.com/1.m3u8#" +
             "2026-12-26 第3期\$https://b.example.com/3.m3u8"
 

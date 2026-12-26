@@ -25,3 +25,6 @@
 -dontwarn okhttp3.**
 -dontwarn okio.**
 -dontwarn fi.iki.elonen.**
+-dontwarn org.conscrypt.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.openjsse.**
